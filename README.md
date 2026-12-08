@@ -8,7 +8,7 @@ Erica answers student questions about an introductory AI course by combining vec
 
 *Erica answering a course question with qwen3:8b running locally. The recommended resources under the answer come from resource nodes in the retrieved subgraph and link back to the course pages.*
 
-**Core stack** · Python, Neo4j, Cypher, Qdrant, MongoDB, FastAPI, Ollama, LM Studio, Docker Compose
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![Neo4j](https://img.shields.io/badge/Neo4j-008CC1?style=flat&logo=neo4j&logoColor=white) ![Cypher](https://img.shields.io/badge/Cypher-008CC1?style=flat&logo=neo4j&logoColor=white) ![Qdrant](https://img.shields.io/badge/Qdrant-DC244C?style=flat&logo=qdrant&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white) ![Ollama](https://img.shields.io/badge/Ollama-000000?style=flat&logo=ollama&logoColor=white) ![LM Studio](https://img.shields.io/badge/LM%20Studio-4B3BFF?style=flat) ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
 
 [Knowledge graph](#knowledge-graph) · [Query path](#query-path) · [Tech stack](#tech-stack)
 
