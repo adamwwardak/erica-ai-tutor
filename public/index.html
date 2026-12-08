@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Erica case study covering a GraphRAG course tutor built on Neo4j, Qdrant and local language models.">
+  <title>Erica | GraphRAG Course Tutor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="#top">Erica</a>
+    <nav aria-label="Case study">
+      <a href="#graph">Knowledge graph</a>
+      <a href="#query">Query path</a>
+      <a href="#quality">Graph quality</a>
+      <a href="#stack">Tech stack</a>
+      <a href="https://github.com/adamwwardak/erica-ai-tutor">GitHub</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="label">Solo course project · NYU CS-GY 6613 Artificial Intelligence</p>
+        <h1 id="title">A tutor that knows how the course fits together</h1>
+        <p class="lead">I built a GraphRAG tutor that answers questions about an AI course from its own material, using a knowledge graph of concepts, prerequisites, examples, and course pages to explain where each idea sits.</p>
+      </div>
+      <div class="source-card">
+        <p class="label">Example question</p>
+        <h2>How does backpropagation work?</h2>
+        <p>The graph links backpropagation to forward propagation, calculus, and computational graphs as prerequisites, to backpropagation through time and residual networks downstream, and to the course pages and worked examples that teach it.</p>
+      </div>
+    </section>
+    <ul class="tech" aria-label="Core technologies">
+      <li>Python</li><li>Neo4j</li><li>Cypher</li><li>Qdrant</li><li>MongoDB</li><li>FastAPI</li><li>Ollama</li><li>Docker Compose</li>
+    </ul>
+    <dl class="metrics" aria-label="Project corpus">
+      <div><dt>Course pages</dt><dd>241</dd></div>
+      <div><dt>Chunk embeddings</dt><dd>977</dd></div>
+      <div><dt>Concepts</dt><dd>2,215</dd></div>
+      <div><dt>Worked examples</dt><dd>780</dd></div>
+      <div><dt>Relationships</dt><dd>4,768</dd></div>
+    </dl>
+
+    <section class="section split" aria-labelledby="scope-title">
+      <div class="intro">
+        <p class="label">Project scope</p>
+        <h2 id="scope-title">From course website to chat</h2>
+        <p>The assignment asked for an AI tutor built on GraphRAG over the course’s lectures, slides, and assignments, delivered in four milestones. I set up the Docker environment, wrote a breadth-first crawler that stayed within the course site and stored each page in MongoDB, extracted the knowledge graph with an LLM, and built the query engine, streaming API, and chat interface.</p>
+        <p>All model calls go to an OpenAI-compatible endpoint on the local machine, which the engine finds by probing Ollama and LM Studio. Graph extraction used DeepSeek V3.1 through Ollama’s cloud models or qwen3:8b in LM Studio, and answers ran on qwen3:8b, so the system needs no API key.</p>
+      </div>
+      <figure>
+        <img src="assets/chat-answer.webp" width="852" height="1870" alt="Erica chat interface answering “What are loss functions?” with recommended course resources below the answer" loading="lazy">
+        <figcaption>An answer from qwen3:8b running locally. The recommended resources come from resource nodes in the retrieved subgraph and link to the course pages.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="graph" aria-labelledby="graph-title">
+      <div class="intro">
+        <p class="label">Knowledge graph</p>
+        <h2 id="graph-title">Concepts, resources, and examples</h2>
+        <p>Each chunk yields concepts with a difficulty level, aliases, and a definition, resources such as a slide range or a course page, and worked examples. Relationships record prerequisites, which resource explains a concept, which example exemplifies it, and near-transfer siblings that a student can learn from each other.</p>
+      </div>
+      <figure class="square-figure">
+        <a href="assets/knowledge-graph-full.webp" aria-label="Open the full-size rendering of the knowledge graph">
+          <img src="assets/knowledge-graph-full.webp" width="2400" height="2400" alt="Force-directed rendering of the largest connected component of the knowledge graph with concepts, resources and examples colored by type" loading="lazy">
+        </a>
+        <figcaption>The largest connected component, with 2,747 of the 3,522 nodes and 4,202 of the 4,768 relationships. Kalman Filter is the most connected node with 97 relationships. Reinforcement learning forms its own cluster at the top, and camera calibration trails off on a separate arm.</figcaption>
+      </figure>
+      <figure>
+        <a href="assets/backprop-neighborhood.webp" aria-label="Open the full-size Backpropagation neighborhood">
+          <img src="assets/backprop-neighborhood.webp" width="2640" height="2000" alt="Backpropagation with its 28 neighbors in the knowledge graph, colored by node type and relationship" loading="lazy">
+        </a>
+        <figcaption>Backpropagation and its 28 neighbors. Course pages explain it and worked examples exemplify it, which gives the tutor material to recommend after the answer.</figcaption>
+      </figure>
+      <p class="reading">Extraction ran over the crawled pages in batches, with an asyncio semaphore limiting concurrent LLM calls and a thread-safe writer batching nodes and relationships into Neo4j. The final batch processed 20 pages and 65 chunks in about eight minutes with no failed or retried calls.</p>
+    </section>
+
+    <section class="section" id="query" aria-labelledby="query-title">
+      <div class="intro">
+        <p class="label">Query path</p>
+        <h2 id="query-title">A bounded subgraph for every question</h2>
+        <p>The question is embedded and sent for concept extraction at the same time, so extraction adds no wall-clock time beyond the slower call. Concepts from the question and the top 10 chunks become the seeds for expansion.</p>
+      </div>
+      <figure>
+        <div class="schematic">
+          <div class="diagram-top"><p class="label">Retrieval diagram</p><h3>Question to streamed answer</h3></div>
+          <div class="flow two">
+            <article><h4>Vector search</h4><p>Embed the question with nomic-embed-text and take the top 10 chunks from Qdrant.</p></article>
+            <article><h4>Concept extraction</h4><p>Ask the LLM for the AI concepts the question names and resolve them in Neo4j.</p></article>
+          </div>
+          <div class="flow three output">
+            <article><h4>Capped expansion</h4><p>Walk up to two hops from the seeds.</p><span>50 paths per seed · 100 nodes · 300 relationships</span></article>
+            <article><h4>Ranking</h4><p>Score mentions, damped degree, seed status, and question concepts.</p><span>Question concepts weigh most</span></article>
+            <article><h4>Packing</h4><p>Fill the context with chunks and graph facts.</p><span>6,000 tokens · 60 percent chunks</span></article>
+          </div>
+          <p class="diagram-note">FastAPI streams the answer over server-sent events, and the chat lists the ranked resources with their course links.</p>
+        </div>
+        <figcaption>A course graph has hubs connected to most of the course, so an uncapped two-hop walk from one of them returns a large share of the graph. The caps keep the subgraph focused on the question.</figcaption>
+      </figure>
+      <div class="split notes">
+        <article><h3>Ranking</h3><p>Each concept is counted once for every retrieved chunk that mentions it and twice if the question names it. The score adds that count, the square root of the node’s degree in the subgraph, a seed bonus, and a larger bonus for concepts named in the question, so a hub cannot outrank them on connections alone.</p></article>
+        <article><h3>Packing</h3><p>Chunks get 60 percent of the 6,000-token budget and graph facts the rest. A chunk larger than 40 percent of the chunk budget is skipped, so one long passage cannot displace several shorter ones ranked just below it.</p></article>
+      </div>
+    </section>
+
+    <section class="section split" id="quality" aria-labelledby="quality-title">
+      <div class="intro">
+        <p class="label">Graph quality</p>
+        <h2 id="quality-title">Where extraction needs resolution</h2>
+        <p>Separate nodes exist for “Sgd”, “Stochastic Gradient Descent”, and “Stochastic Gradient Descent (Sgd)”, and for “Rnn” and “Vanilla Rnn”, because each chunk was extracted independently and names merged only on exact match. Backpropagation and Chain Rule are each recorded as a prerequisite of the other. The extraction already returns aliases for every concept, so merging on aliases and rejecting prerequisite cycles at write time would make expansion from a seed more focused.</p>
+      </div>
+      <article class="source-card">
+        <h3>Python ranking example</h3>
+        <p>The standalone sample reproduces the engine’s node scoring and chunk packing. Four tests check that a question concept outranks a hub, that an empty subgraph scores cleanly, that an oversized chunk is skipped, and that selection stops at the budget.</p>
+        <p><a href="https://github.com/adamwwardak/erica-ai-tutor/tree/main/examples">Python example and tests</a></p>
+      </article>
+    </section>
+
+    <section class="section" id="stack" aria-labelledby="tools-title">
+      <div class="intro"><h2 id="tools-title">Tech stack</h2></div>
+      <dl class="tool-list">
+        <div><dt>Docker Compose</dt><dd>MongoDB, Qdrant, and Neo4j services in a dev container with CPU and DirectML variants</dd></div>
+        <div><dt>Python, requests, and BeautifulSoup</dt><dd>Breadth-first crawl of the course site into MongoDB</dd></div>
+        <div><dt>Neo4j, APOC, and Cypher</dt><dd>Pedagogical graph writes and capped subgraph expansion</dd></div>
+        <div><dt>Qdrant and nomic-embed-text</dt><dd>Chunk embeddings and vector search</dd></div>
+        <div><dt>Ollama, LM Studio, qwen3:8b, and DeepSeek V3.1</dt><dd>Graph extraction, question concept extraction, and answer synthesis</dd></div>
+        <div><dt>FastAPI and server-sent events</dt><dd>Streaming answers to the HTML and JavaScript chat interface</dd></div>
+      </dl>
+      <p class="reading">The project started from the course’s eng-ai-agents development template, which supplied the container setup. The ingestion, graph construction, query engine, API, and chat interface are my work.</p>
+    </section>
+  </main>
+  <footer>
+    <span>Erica GraphRAG tutor</span>
+    <a href="https://github.com/adamwwardak/filing-intel-engine">Filing Intelligence Engine case study</a>
+  </footer>
+</body>
+</html>
